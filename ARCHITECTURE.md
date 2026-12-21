@@ -249,3 +249,5 @@ The JSON user store is suitable for prototyping. Production requires
 a proper database (PostgreSQL) with ACID transactions, crash recovery,
 and connection pooling. The `AsyncUserStore` interface is designed
 for this swap — only `user_store.py` needs to change.
+
+Approval requests are held in memory and are lost on restart; a database table would make them durable. Agent tasks are LLM-backed simulations: the permission layer is real, but tools such as database.write do not touch a real database.

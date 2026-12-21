@@ -227,3 +227,24 @@ venv\Scripts\python.exe src/orchestrator/main.py
 ---
 
 *Built from first principles — every architectural decision has a reason.*
+
+## Testing
+
+pip install -e ".[dev]"
+pytest
+
+58 tests cover JWT verification (missing, expired, forged and wrong-algorithm tokens), the role-by-tool permission matrix, the approval gate, retry/backoff timing, and 50-request concurrent runs. The LLM is mocked, so no API key is needed.
+
+## Human-in-the-Loop approval gate
+
+High-risk tools (`database.write`, `file.delete`) never run on the first request. `POST /api/v1/agents/run` returns `202` with an `approval_id`, and an admin must approve before anything executes.
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /api/v1/agents/run` | Run a tool, or park a high-risk one for approval |
+| `GET /api/v1/agents/approvals` | List pending requests (admin only) |
+| `GET /api/v1/agents/approvals/{id}` | Check a request (requester or admin) |
+| `POST /api/v1/agents/approvals/{id}/approve` | Approve and execute once (admin only) |
+| `POST /api/v1/agents/approvals/{id}/reject` | Reject without executing (admin only) |
+
+Decisions are atomic, so concurrent approvals execute the tool at most once. See [docs/APPROVAL_FLOW.md](docs/APPROVAL_FLOW.md).
